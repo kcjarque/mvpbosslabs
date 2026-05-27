@@ -369,9 +369,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       // Resolve customer (existing or new)
       let customer: Customer;
       if (draft.customer.kind === "existing") {
-        const found = state.customers.find(
-          (c) => c.id === draft.customer.id
-        );
+        const existingId = draft.customer.id;
+        const found = state.customers.find((c) => c.id === existingId);
         if (!found) throw new Error("Selected customer not found");
         customer = found;
       } else {
