@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useStore } from "@/lib/store";
 import { peso, vol } from "@/lib/format";
+import { PODocumentPicker } from "@/components/PODocumentPicker";
+import type { PODocument } from "@/lib/types";
 
 type LineDraft = {
   materialName: string;
@@ -45,6 +47,7 @@ export default function NewPORequestPage() {
   const [poNumber, setPoNumber] = useState("");
   const [dateReceived, setDateReceived] = useState(todayISO());
   const [notes, setNotes] = useState("");
+  const [document, setDocument] = useState<PODocument | null>(null);
   const [lines, setLines] = useState<LineDraft[]>([emptyLine()]);
 
   const [error, setError] = useState<string | null>(null);
@@ -103,6 +106,7 @@ export default function NewPORequestPage() {
         poNumber,
         dateReceived,
         notes: notes || undefined,
+        document,
         lines: lines.map((l) => ({
           materialName: l.materialName,
           totalOrderedVolume: parseFloat(l.totalOrderedVolume),
@@ -248,6 +252,9 @@ export default function NewPORequestPage() {
                 className="form-input"
               />
             </Field>
+            <div className="col-span-2">
+              <PODocumentPicker value={document} onChange={setDocument} />
+            </div>
           </div>
         </section>
 

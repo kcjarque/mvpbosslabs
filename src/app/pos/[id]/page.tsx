@@ -4,11 +4,13 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useStore } from "@/lib/store";
 import { ConsumptionGauge } from "@/components/ConsumptionGauge";
+import { PODocumentPicker } from "@/components/PODocumentPicker";
 import { fmtDate, peso, pct, vol } from "@/lib/format";
 
 export default function PODetailPage() {
   const params = useParams<{ id: string }>();
   const {
+    role,
     poById,
     customerById,
     linesForPO,
@@ -16,6 +18,7 @@ export default function PODetailPage() {
     drsForLine,
     drValue,
     invoiceById,
+    setPODocument,
   } = useStore();
 
   const po = poById(params.id);
@@ -32,6 +35,7 @@ export default function PODetailPage() {
 
   const customer = customerById(po.customerId);
   const lines = linesForPO(po.id);
+  const canEdit = role === "owner" || role === "sales";
 
   return (
     <div className="space-y-6">
@@ -44,7 +48,7 @@ export default function PODetailPage() {
         </Link>
       </div>
 
-      <header className="rounded-lg border border-slate-200 bg-white p-6">
+      <header className="rounded-lg border border-slate-200 bg-white p-6 space-y-5">
         <div className="flex items-start justify-between">
           <div>
             <div className="text-xs uppercase tracking-wide text-slate-500">
@@ -62,6 +66,40 @@ export default function PODetailPage() {
             {po.status}
           </span>
         </div>
+
+        {canEdit ? (
+          <div className="border-t border-slate-100 pt-4">
+            <PODocumentPicker
+              value={po.document}
+              onChange={(next) => setPODocument(po.id, next)}
+              label="PO Document"
+            />
+          </div>
+        ) : po.document ? (
+          <div className="border-t border-slate-100 pt-4">
+            <div className="text-xs font-medium text-slate-600 mb-1">
+              PO Document
+            </div>
+            <div className="rounded-md border border-slate-200 bg-slate-50 p-3 flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <div className="text-sm font-medium text-slate-900 truncate">
+                  {po.document.filename}
+                </div>
+                <div className="text-xs text-slate-500">
+                  {po.document.mimeType}
+                </div>
+              </div>
+              <a
+                href={po.document.dataUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="rounded-md border border-slate-300 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-white"
+              >
+                Open
+              </a>
+            </div>
+          </div>
+        ) : null}
       </header>
 
       <div className="space-y-5">

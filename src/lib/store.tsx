@@ -14,6 +14,7 @@ import type {
   DeliveryReceipt,
   Invoice,
   LineConsumption,
+  PODocument,
   POLine,
   PurchaseOrder,
   Role,
@@ -63,6 +64,7 @@ type PORequestDraft = {
   poNumber: string;
   dateReceived: string;
   notes?: string;
+  document?: PODocument | null;
   lines: Array<{
     materialName: string;
     unit?: string;
@@ -84,6 +86,7 @@ type Ctx = State & {
     po: PurchaseOrder;
     lines: POLine[];
   };
+  setPODocument: (poId: string, document: PODocument | null) => void;
   markInvoicePaid: (invoiceId: string) => void;
   unlinkDRsFromInvoice: (invoiceId: string) => void;
   acknowledgeAlert: (lineId: string) => void;
@@ -415,6 +418,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         dateReceived: draft.dateReceived,
         status: "active",
         notes: draft.notes,
+        document: draft.document ?? null,
       };
 
       const lines: POLine[] = draft.lines.map((l) => ({
@@ -440,6 +444,16 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       return { customer, po, lines };
     },
     [state.customers, state.pos]
+  );
+
+  const setPODocument = useCallback(
+    (poId: string, document: PODocument | null) => {
+      setState((s) => ({
+        ...s,
+        pos: s.pos.map((p) => (p.id === poId ? { ...p, document } : p)),
+      }));
+    },
+    []
   );
 
   const markInvoicePaid = useCallback((invoiceId: string) => {
@@ -487,6 +501,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       addDR,
       createInvoice,
       createPORequest,
+      setPODocument,
       markInvoicePaid,
       unlinkDRsFromInvoice,
       acknowledgeAlert,
@@ -511,6 +526,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       addDR,
       createInvoice,
       createPORequest,
+      setPODocument,
       markInvoicePaid,
       unlinkDRsFromInvoice,
       acknowledgeAlert,

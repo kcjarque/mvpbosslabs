@@ -11,6 +11,14 @@ export type Customer = {
 
 export type POStatus = "active" | "consumed" | "closed";
 
+export type PODocument = {
+  filename: string;
+  mimeType: string;
+  size: number;
+  dataUrl: string;
+  uploadedAt: string;
+};
+
 export type PurchaseOrder = {
   id: string;
   customerId: string;
@@ -18,6 +26,7 @@ export type PurchaseOrder = {
   dateReceived: string;
   status: POStatus;
   notes?: string;
+  document?: PODocument | null;
 };
 
 export type POLine = {
