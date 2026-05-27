@@ -18,6 +18,11 @@ export function Nav() {
   const links = [
     { href: "/", label: "Dashboard", show: true },
     {
+      href: "/pos/new",
+      label: "PO Request",
+      show: role === "owner" || role === "sales",
+    },
+    {
       href: "/deliveries/new",
       label: "Log Delivery",
       show: role === "owner" || role === "sales",
@@ -34,8 +39,8 @@ export function Nav() {
     <header className="border-b border-slate-200 bg-white">
       <div className="mx-auto flex max-w-6xl items-center gap-6 px-6 py-3">
         <Link href="/" className="flex items-center gap-2">
-          <div className="h-7 w-7 rounded-md bg-slate-900 text-white grid place-items-center text-xs font-bold">
-            PO
+          <div className="h-7 rounded-md border border-dashed border-slate-400 bg-slate-50 text-slate-500 grid place-items-center px-2 text-[10px] font-semibold uppercase tracking-wider">
+            New Logo
           </div>
           <span className="text-sm font-semibold text-slate-900">
             Blanket PO Tracker

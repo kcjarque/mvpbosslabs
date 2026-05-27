@@ -49,6 +49,29 @@ type InvoiceDraft = {
   drIds: string[];
 };
 
+type PORequestDraft = {
+  customer:
+    | { kind: "existing"; id: string }
+    | {
+        kind: "new";
+        name: string;
+        contactEmail?: string;
+        notificationEmail?: string;
+        notificationPhone?: string;
+        defaultThresholdPercent?: number;
+      };
+  poNumber: string;
+  dateReceived: string;
+  notes?: string;
+  lines: Array<{
+    materialName: string;
+    unit?: string;
+    totalOrderedVolume: number;
+    unitPrice: number;
+    consumptionThresholdPercent: number;
+  }>;
+};
+
 type Ctx = State & {
   role: Role;
   setRole: (r: Role) => void;
@@ -56,6 +79,11 @@ type Ctx = State & {
 
   addDR: (draft: DRDraft) => DeliveryReceipt;
   createInvoice: (draft: InvoiceDraft) => Invoice;
+  createPORequest: (draft: PORequestDraft) => {
+    customer: Customer;
+    po: PurchaseOrder;
+    lines: POLine[];
+  };
   markInvoicePaid: (invoiceId: string) => void;
   unlinkDRsFromInvoice: (invoiceId: string) => void;
   acknowledgeAlert: (lineId: string) => void;
@@ -316,6 +344,105 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     [state.lines, state.pos, state.drs]
   );
 
+  const createPORequest = useCallback(
+    (draft: PORequestDraft) => {
+      if (!draft.poNumber.trim()) throw new Error("PO number is required");
+      if (!draft.dateReceived) throw new Error("Date received is required");
+      if (draft.lines.length === 0)
+        throw new Error("Add at least one PO line");
+      for (const [i, l] of draft.lines.entries()) {
+        if (!l.materialName.trim())
+          throw new Error(`Line ${i + 1}: material name is required`);
+        if (!(l.totalOrderedVolume > 0))
+          throw new Error(`Line ${i + 1}: ordered volume must be > 0`);
+        if (!(l.unitPrice >= 0))
+          throw new Error(`Line ${i + 1}: unit price must be ≥ 0`);
+        if (
+          !(
+            l.consumptionThresholdPercent >= 1 &&
+            l.consumptionThresholdPercent <= 100
+          )
+        )
+          throw new Error(`Line ${i + 1}: threshold must be between 1 and 100`);
+      }
+
+      // Resolve customer (existing or new)
+      let customer: Customer;
+      if (draft.customer.kind === "existing") {
+        const found = state.customers.find(
+          (c) => c.id === draft.customer.id
+        );
+        if (!found) throw new Error("Selected customer not found");
+        customer = found;
+      } else {
+        const name = draft.customer.name.trim();
+        if (!name) throw new Error("New customer name is required");
+        if (
+          state.customers.some(
+            (c) => c.name.toLowerCase() === name.toLowerCase()
+          )
+        )
+          throw new Error(
+            `Customer "${name}" already exists — pick them from the dropdown instead.`
+          );
+        customer = {
+          id: newId("cust"),
+          name,
+          contactEmail: draft.customer.contactEmail,
+          notificationEmail: draft.customer.notificationEmail,
+          notificationPhone: draft.customer.notificationPhone,
+          defaultThresholdPercent:
+            draft.customer.defaultThresholdPercent ?? 85,
+        };
+      }
+
+      // PO number must be unique per customer
+      if (
+        state.pos.some(
+          (p) =>
+            p.customerId === customer.id &&
+            p.poNumber.toLowerCase() === draft.poNumber.trim().toLowerCase()
+        )
+      ) {
+        throw new Error(
+          `PO ${draft.poNumber} already exists for this customer.`
+        );
+      }
+
+      const po: PurchaseOrder = {
+        id: newId("po"),
+        customerId: customer.id,
+        poNumber: draft.poNumber.trim(),
+        dateReceived: draft.dateReceived,
+        status: "active",
+        notes: draft.notes,
+      };
+
+      const lines: POLine[] = draft.lines.map((l) => ({
+        id: newId("line"),
+        poId: po.id,
+        materialName: l.materialName.trim(),
+        unit: l.unit ?? "cu.m",
+        totalOrderedVolume: l.totalOrderedVolume,
+        unitPrice: l.unitPrice,
+        consumptionThresholdPercent: l.consumptionThresholdPercent,
+      }));
+
+      setState((s) => ({
+        ...s,
+        customers:
+          draft.customer.kind === "new"
+            ? [...s.customers, customer]
+            : s.customers,
+        pos: [...s.pos, po],
+        lines: [...s.lines, ...lines],
+      }));
+
+      return { customer, po, lines };
+    },
+    [state.customers, state.pos]
+  );
+
   const markInvoicePaid = useCallback((invoiceId: string) => {
     setState((s) => ({
       ...s,
@@ -360,6 +487,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       reset,
       addDR,
       createInvoice,
+      createPORequest,
       markInvoicePaid,
       unlinkDRsFromInvoice,
       acknowledgeAlert,
@@ -383,6 +511,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       reset,
       addDR,
       createInvoice,
+      createPORequest,
       markInvoicePaid,
       unlinkDRsFromInvoice,
       acknowledgeAlert,
